@@ -11,6 +11,9 @@ const webhookHandler = async (
 ): Promise<void> => {
   switch (payload.type) {
     case 'Issue': {
+      if (!['create', 'update'].includes(payload.action)) {
+        return;
+      }
       await linearIssueWebhookHandler(
         linearClient,
         octokit,
