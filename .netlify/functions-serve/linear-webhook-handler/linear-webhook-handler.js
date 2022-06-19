@@ -1,1 +1,0 @@
-module.exports = require('./src/netlify/linear-webhook-handler/linear-webhook-handler.js')

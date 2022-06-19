@@ -1,8 +1,0 @@
-{
-  "version": 3,
-  "sources": ["../../../../../../Users/sunwoong/work/linear-webhook-handler/netlify/linear-webhook-handler/linear-webhook-handler.ts"],
-  "sourceRoot": "/var/folders/3d/mgqg8gzx6mv4xxmbylk2_hvc0000gn/T/tmp-31193-jRZIb07uxHCo",
-  "sourcesContent": ["import { Handler } from '@netlify/functions';\n\nexport const handler: Handler = async (event, context) => {\n  return {\n    statusCode: 200,\n    body: JSON.stringify(event.body),\n  };\n};\n"],
-  "mappings": ";;;;;;;;;;;;;;;;;;;;;;;;AAAA;AAAA;AAAA;AAAA;AAEO,IAAM,UAAmB,OAAO,OAAO,YAAY;AACxD,SAAO;AAAA,IACL,YAAY;AAAA,IACZ,MAAM,KAAK,UAAU,MAAM,IAAI;AAAA,EACjC;AACF;",
-  "names": []
-}
