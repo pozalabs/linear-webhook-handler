@@ -28,16 +28,30 @@ const webhookHandler = async (
   }
 };
 
-const createOctokit = (): Octokit => {
-  return new Octokit({
-    authStrategy: createAppAuth,
-    auth: {
-      appId: parseInt(process.env.GITHUB_APP_ID as string),
-      privateKey: process.env.GITHUB_APP_PRIVATE_KEY as string,
-      clientId: process.env.GITHUB_APP_CLIENT_ID,
-      clientSecret: process.env.GITHUB_APP_CLIENT_SECRET,
-    },
+const createOctokit = async (): Promise<Octokit> => {
+  // https://docs.github.com/en/developers/apps/building-github-apps/authenticating-with-github-apps#authenticating-as-a-github-app
+  // 사용자 관련 API를 호출하려면 `installation`으로 인증
+
+  const auth = createAppAuth({
+    appId: parseInt(process.env.GITHUB_APP_ID as string),
+    // https://github.com/auth0/node-jsonwebtoken/issues/642#issuecomment-585173594
+    privateKey: (process.env.GITHUB_APP_PRIVATE_KEY as string).replace(/\\n/gm, '\n'),
+    clientId: process.env.GITHUB_APP_CLIENT_ID,
+    clientSecret: process.env.GITHUB_APP_CLIENT_SECRET,
   });
+  const { token: appAuthToken } = await auth({ type: 'app' });
+  const appAuthedOctokit = new Octokit({ auth: `Bearer ${appAuthToken}` });
+  const {
+    data: { id: installationId },
+  } = await appAuthedOctokit.apps.getOrgInstallation({
+    org: 'pozalabs',
+  });
+
+  const { token: userAuthToken } = await auth({
+    type: 'installation',
+    installationId: installationId,
+  });
+  return new Octokit({ auth: userAuthToken });
 };
 
 export const handler: Handler = async (event, context) => {
@@ -46,7 +60,7 @@ export const handler: Handler = async (event, context) => {
   try {
     await webhookHandler(
       new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
-      createOctokit(),
+      await createOctokit(),
       body as LinearWebhookPayload<LinearWebhookData[keyof LinearWebhookData]>,
     );
   } catch (e) {
