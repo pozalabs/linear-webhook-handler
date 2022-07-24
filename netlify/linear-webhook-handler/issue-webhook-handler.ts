@@ -7,6 +7,11 @@ interface LinearIssue {
   identifier: string;
   title: string;
   branchName: string;
+  labels: {
+    nodes: {
+      name: string;
+    }[];
+  };
   integrationResources: {
     nodes: {
       pullRequest: {
@@ -16,6 +21,7 @@ interface LinearIssue {
         number: number;
         repoName: string;
         repoLogin: string;
+        userLogin: string;
       };
     }[];
   };
@@ -25,7 +31,7 @@ interface LinearIssueResponse {
   issue: LinearIssue;
 }
 
-const retrieveLinearIssue = async (
+export const retrieveLinearIssue = async (
   linearClient: LinearClient,
   issueId: string,
 ): Promise<LinearIssue> => {
@@ -38,6 +44,11 @@ const retrieveLinearIssue = async (
         identifier
         title
         branchName
+        labels {
+          nodes {
+            name
+          }
+        }
         integrationResources {
           nodes {
             pullRequest {
@@ -47,6 +58,7 @@ const retrieveLinearIssue = async (
               number
               repoName
               repoLogin
+              userLogin
             }
           }
         }
@@ -55,6 +67,20 @@ const retrieveLinearIssue = async (
     { issueId: issueId },
   );
   return (response.data as LinearIssueResponse).issue;
+};
+
+const LABEL_MAPPING = [
+  { linearLabel: 'Feature', githubLabel: 'enhancement' },
+  { linearLabel: 'Improvement', githubLabel: 'enhancement' },
+  { linearLabel: 'Bug', githubLabel: 'bug' },
+  { linearLabel: 'Documentation', githubLabel: 'documentation' },
+];
+
+const linearLabelToGithubLabel = (linearLabels: { name: string }[]): string[] => {
+  const result = linearLabels
+    .map((label) => LABEL_MAPPING.find((item) => item.linearLabel === label.name)?.githubLabel)
+    .filter((githubLabel) => githubLabel !== undefined);
+  return result as string[];
 };
 
 export const linearIssueWebhookHandler = async (
@@ -72,10 +98,12 @@ export const linearIssueWebhookHandler = async (
   }
 
   const matchedPullRequest = matchedNode.pullRequest;
-  await octokit.pulls.update({
+  await octokit.issues.update({
     owner: matchedPullRequest.repoLogin,
     repo: matchedPullRequest.repoName,
-    pull_number: matchedPullRequest.number,
+    issue_number: matchedPullRequest.number,
     title: `${issue.identifier}: ${issue.title}`,
+    assignees: [matchedPullRequest.userLogin],
+    labels: linearLabelToGithubLabel(issue.labels.nodes),
   });
 };
