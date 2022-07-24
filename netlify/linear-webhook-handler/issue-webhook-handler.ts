@@ -21,6 +21,7 @@ interface LinearIssue {
         number: number;
         repoName: string;
         repoLogin: string;
+        userLogin: string;
       };
     }[];
   };
@@ -30,7 +31,7 @@ interface LinearIssueResponse {
   issue: LinearIssue;
 }
 
-const retrieveLinearIssue = async (
+export const retrieveLinearIssue = async (
   linearClient: LinearClient,
   issueId: string,
 ): Promise<LinearIssue> => {
@@ -57,6 +58,7 @@ const retrieveLinearIssue = async (
               number
               repoName
               repoLogin
+              userLogin
             }
           }
         }
@@ -101,6 +103,7 @@ export const linearIssueWebhookHandler = async (
     repo: matchedPullRequest.repoName,
     issue_number: matchedPullRequest.number,
     title: `${issue.identifier}: ${issue.title}`,
+    assignees: [matchedPullRequest.userLogin],
     labels: linearLabelToGithubLabel(issue.labels.nodes),
   });
 };
