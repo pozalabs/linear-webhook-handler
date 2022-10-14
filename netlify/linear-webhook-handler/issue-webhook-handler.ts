@@ -98,12 +98,19 @@ export const linearIssueWebhookHandler = async (
   }
 
   const matchedPullRequest = matchedNode.pullRequest;
+  const { data: currentPullRequest } = await octokit.pulls.get({
+    owner: matchedPullRequest.repoLogin,
+    repo: matchedPullRequest.repoName,
+    pull_number: matchedPullRequest.number,
+  });
+
+  const currentAssignees = currentPullRequest.assignees?.map((item) => item.login) ?? [];
   await octokit.issues.update({
     owner: matchedPullRequest.repoLogin,
     repo: matchedPullRequest.repoName,
     issue_number: matchedPullRequest.number,
     title: `${issue.identifier}: ${issue.title}`,
-    assignees: [matchedPullRequest.userLogin],
+    assignees: [...new Set([matchedPullRequest.userLogin, ...currentAssignees])],
     labels: linearLabelToGithubLabel(issue.labels.nodes),
   });
 };
