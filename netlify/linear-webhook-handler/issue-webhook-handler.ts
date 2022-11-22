@@ -2,6 +2,17 @@ import { LinearWebhookIssueData } from './linear-schema';
 import { LinearClient } from '@linear/sdk';
 import { Octokit } from '@octokit/rest';
 
+interface GithubMetadata {
+  id: string;
+  url: string;
+  title: string;
+  branch: string;
+  number: number;
+  repoName: string;
+  repoLogin: string;
+  userLogin: string;
+}
+
 interface LinearIssue {
   id: string;
   identifier: string;
@@ -12,17 +23,13 @@ interface LinearIssue {
       name: string;
     }[];
   };
-  integrationResources: {
+  attachments: {
     nodes: {
-      pullRequest: {
-        id: string;
-        title: string;
-        branch: string;
-        number: number;
-        repoName: string;
-        repoLogin: string;
-        userLogin: string;
-      };
+      id: string;
+      title: string;
+      metadata: { [key: string]: any };
+      source: { [key: string]: any };
+      sourceType: string;
     }[];
   };
 }
@@ -49,17 +56,19 @@ export const retrieveLinearIssue = async (
             name
           }
         }
-        integrationResources {
+        attachments {
           nodes {
-            pullRequest {
-              id
-              title
-              branch
-              number
-              repoName
-              repoLogin
-              userLogin
-            }
+            id
+            createdAt
+            updatedAt
+            archivedAt
+            title
+            subtitle
+            url
+            metadata
+            source
+            sourceType
+            groupBySource
           }
         }
       }  
@@ -89,28 +98,30 @@ export const linearIssueWebhookHandler = async (
   webhookData: LinearWebhookIssueData,
 ): Promise<void> => {
   const issue = await retrieveLinearIssue(linearClient, webhookData.id);
-  const matchedNode = issue.integrationResources.nodes.find(
-    (item) => item.pullRequest.branch === issue.branchName,
+  const matchedNode = issue.attachments.nodes.find(
+    (item) =>
+      item.sourceType == 'github' &&
+      (item.metadata as GithubMetadata).branch === issue.branchName.toLowerCase(),
   );
 
   if (!matchedNode) {
     return;
   }
 
-  const matchedPullRequest = matchedNode.pullRequest;
+  const githubMetadata = matchedNode.metadata as GithubMetadata;
   const { data: currentPullRequest } = await octokit.pulls.get({
-    owner: matchedPullRequest.repoLogin,
-    repo: matchedPullRequest.repoName,
-    pull_number: matchedPullRequest.number,
+    owner: githubMetadata.repoLogin,
+    repo: githubMetadata.repoName,
+    pull_number: githubMetadata.number,
   });
 
   const currentAssignees = currentPullRequest.assignees?.map((item) => item.login) ?? [];
   await octokit.issues.update({
-    owner: matchedPullRequest.repoLogin,
-    repo: matchedPullRequest.repoName,
-    issue_number: matchedPullRequest.number,
+    owner: githubMetadata.repoLogin,
+    repo: githubMetadata.repoName,
+    issue_number: githubMetadata.number,
     title: `${issue.identifier}: ${issue.title}`,
-    assignees: [...new Set([matchedPullRequest.userLogin, ...currentAssignees])],
+    assignees: [...new Set([githubMetadata.userLogin, ...currentAssignees])],
     labels: linearLabelToGithubLabel(issue.labels.nodes),
   });
 };
