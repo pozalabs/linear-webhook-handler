@@ -1,6 +1,7 @@
 import { LinearWebhookIssueData } from './linear-schema';
 import { LinearClient } from '@linear/sdk';
 import { Octokit } from '@octokit/rest';
+import { Settings } from './settings';
 
 interface GithubMetadata {
   id: string;
@@ -18,6 +19,7 @@ interface LinearIssue {
   identifier: string;
   title: string;
   branchName: string;
+  priority: number;
   labels: {
     nodes: {
       name: string;
@@ -51,6 +53,7 @@ export const retrieveLinearIssue = async (
         identifier
         title
         branchName
+        priority
         labels {
           nodes {
             name
@@ -85,6 +88,15 @@ const LABEL_MAPPING = [
   { linearLabel: 'Documentation', githubLabel: 'documentation' },
 ];
 
+const DEFAULT_PRIORITY_GITHUB_LABEL = 'D-3';
+const PRIORITY_MAPPING = [
+  { linearPriority: 1, githubLabel: 'D-0' },
+  { linearPriority: 2, githubLabel: 'D-1' },
+  { linearPriority: 3, githubLabel: 'D-2' },
+  { linearPriority: 4, githubLabel: DEFAULT_PRIORITY_GITHUB_LABEL },
+  { linearPriority: 0, githubLabel: DEFAULT_PRIORITY_GITHUB_LABEL },
+];
+
 const linearLabelToGithubLabel = (linearLabels: { name: string }[]): string[] => {
   const result = linearLabels
     .map((label) => LABEL_MAPPING.find((item) => item.linearLabel === label.name)?.githubLabel)
@@ -92,10 +104,16 @@ const linearLabelToGithubLabel = (linearLabels: { name: string }[]): string[] =>
   return result as string[];
 };
 
+const linearPriorityToGithubLabel = (linearPriority: number): string[] => {
+  const result = PRIORITY_MAPPING.find((item) => item.linearPriority === linearPriority);
+  return [result?.githubLabel ?? DEFAULT_PRIORITY_GITHUB_LABEL];
+};
+
 export const linearIssueWebhookHandler = async (
   linearClient: LinearClient,
   octokit: Octokit,
   webhookData: LinearWebhookIssueData,
+  settings: Settings,
 ): Promise<void> => {
   const issue = await retrieveLinearIssue(linearClient, webhookData.id);
   const matchedNode = issue.attachments.nodes.find(
@@ -122,6 +140,11 @@ export const linearIssueWebhookHandler = async (
     issue_number: githubMetadata.number,
     title: `${issue.identifier}: ${issue.title}`,
     assignees: [...new Set([githubMetadata.userLogin, ...currentAssignees])],
-    labels: linearLabelToGithubLabel(issue.labels.nodes),
+    labels: [
+      ...linearLabelToGithubLabel(issue.labels.nodes),
+      ...(settings.isPriorityLabelEnabled(githubMetadata.repoName)
+        ? linearPriorityToGithubLabel(issue.priority)
+        : []),
+    ],
   });
 };
