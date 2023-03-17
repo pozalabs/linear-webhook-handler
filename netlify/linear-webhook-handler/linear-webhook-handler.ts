@@ -4,6 +4,7 @@ import { Octokit } from '@octokit/rest';
 import { createAppAuth } from '@octokit/auth-app';
 import { LinearWebhookData, LinearWebhookPayload } from './linear-schema';
 import { linearIssueWebhookHandler } from './issue-webhook-handler';
+import { settings } from './settings';
 
 const webhookHandler = async (
   linearClient: LinearClient,
@@ -19,6 +20,7 @@ const webhookHandler = async (
         linearClient,
         octokit,
         payload.data as LinearWebhookData['Issue'],
+        settings,
       );
       return;
     }
