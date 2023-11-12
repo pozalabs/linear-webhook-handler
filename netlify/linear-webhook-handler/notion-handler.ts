@@ -2,18 +2,20 @@ import { Client } from '@notionhq/client';
 import { Octokit } from '@octokit/rest';
 import { Endpoints } from '@octokit/types';
 import { PageObjectResponse, RichTextItemResponse } from '@notionhq/client/build/src/api-endpoints';
+import { URL } from 'url';
 
 const NOTION_WORKSPACE_USER_ID = 126720449;
 
-const githubWebhookHandler = async (
+export const githubWebhookHandler = async (
   notionClient: Client,
   octokit: Octokit,
   event: { [key: string]: any },
 ) => {
   const { action, comment } = event;
   switch (true) {
-    case !(action && comment && action === 'create'):
-      return await githubIssueCommentWebhookHandler(notionClient, octokit, event);
+    case action && comment && ['created', 'edited'].includes(action):
+      await githubIssueCommentWebhookHandler(notionClient, octokit, event);
+      return;
     default:
       return;
   }
@@ -24,34 +26,27 @@ const githubIssueCommentWebhookHandler = async (
   octokit: Octokit,
   event: { [key: string]: any },
 ) => {
-  const { action, comment } = event;
-  if (!(action && comment && action === 'create')) {
-    return;
-  }
-
+  const { comment } = event;
   const { user, body } =
     comment as Endpoints['GET /repos/{owner}/{repo}/issues/comments/{comment_id}']['response']['data'];
-  if (user?.id !== NOTION_WORKSPACE_USER_ID) {
-    return;
-  }
 
-  const notionPageUrl = (body ?? '').match(/https.*/)?.at(0) ?? '';
-  if (!notionPageUrl) {
-    return;
-  }
-
-  const notionPageId = notionPageUrl.split('/').at(-1) ?? '';
+  // if (user?.id !== NOTION_WORKSPACE_USER_ID) {
+  //   return;
+  // }
+  const notionPageUrl = new URL((body ?? '').match(/https.*/)?.at(0) ?? '');
+  const notionPageId = notionPageUrl.pathname.substring(1).split('-').at(-1) ?? '';
   const response = await notionClient.pages.retrieve({
     page_id: notionPageId,
   });
   const taskMetadata = getTaskMetadataFromPage(response as PageObjectResponse);
 
-  const [, owner, repoName, , pullNumber] = event['issue_url'].split('/');
-  const { data: currentPullRequest } = await octokit.pulls.get({
-    owner: owner,
-    repo: repoName,
-    pull_number: parseInt(pullNumber),
-  });
+  const {
+    repository: {
+      name: repoName,
+      owner: { login: owner },
+    },
+    issue: { number: pullNumber },
+  } = event;
 
   await octokit.issues.update({
     owner: owner,
@@ -65,15 +60,17 @@ const getTaskMetadataFromPage = (
   response: PageObjectResponse,
 ): { taskId: string; taskName: string } => {
   const { properties } = response;
+  const propertyKeys = Object.keys(properties);
 
-  const taskNameObject = properties['Task name'] as {
+  const taskNameKey = propertyKeys.find((key) => properties[key].type === 'title') as string;
+  const taskNameObject = properties[taskNameKey ?? 'Task name'] as {
     type: 'title';
     title: Array<RichTextItemResponse>;
     id: string;
   };
-  const taskName = taskNameObject.title.at(0)?.plain_text ?? '';
 
-  const taskIdObject = properties['Task ID'] as {
+  const taskIdKey = propertyKeys.find((key) => properties[key].type === 'unique_id') as string;
+  const taskIdObject = properties[taskIdKey] as {
     type: 'unique_id';
     unique_id: {
       prefix: string | null;
@@ -81,11 +78,10 @@ const getTaskMetadataFromPage = (
     };
     id: string;
   };
-  const { prefix, number } = taskIdObject.unique_id;
-  const taskId = `${prefix ?? ''}-${number ?? ''}`;
 
+  const { prefix, number } = taskIdObject?.unique_id ?? {};
   return {
-    taskId: taskId,
-    taskName: taskName,
+    taskId: `${prefix ?? ''}-${number ?? ''}`,
+    taskName: taskNameObject?.title.at(0)?.plain_text ?? '',
   };
 };
