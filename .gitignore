@@ -105,3 +105,4 @@ dist
 .idea
 .netlify
 .DS_Store
+.tool-versions

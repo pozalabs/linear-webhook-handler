@@ -1,10 +1,12 @@
 import { Handler } from '@netlify/functions';
 import { LinearClient } from '@linear/sdk';
+import { Client as NotionClient } from '@notionhq/client';
 import { Octokit } from '@octokit/rest';
 import { createAppAuth } from '@octokit/auth-app';
 import { LinearWebhookData, LinearWebhookPayload } from './linear-schema';
 import { linearIssueWebhookHandler } from './issue-webhook-handler';
 import { settings } from './settings';
+import { githubWebhookHandler } from './notion-handler';
 
 const webhookHandler = async (
   linearClient: LinearClient,
@@ -59,14 +61,29 @@ const createOctokit = async (): Promise<Octokit> => {
 export const handler: Handler = async (event, context) => {
   // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
   const body = JSON.parse(event.body!);
-  try {
-    await webhookHandler(
-      new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
-      await createOctokit(),
-      body as LinearWebhookPayload<LinearWebhookData[keyof LinearWebhookData]>,
-    );
-  } catch (e) {
-    console.log(e);
+  console.log(body);
+
+  switch (true) {
+    case body.hasOwnProperty('type') && body.hasOwnProperty('webhookId'):
+      try {
+        await webhookHandler(
+          new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
+          await createOctokit(),
+          body as LinearWebhookPayload<LinearWebhookData[keyof LinearWebhookData]>,
+        );
+      } catch (e) {
+        console.log(e);
+      }
+      break;
+    case body.hasOwnProperty('action'):
+      await githubWebhookHandler(
+        new NotionClient({ auth: process.env.NOTION_SECRET_TOKEN }),
+        await createOctokit(),
+        body,
+      );
+      break;
+    default:
+      break;
   }
   return { statusCode: 200 };
 };
