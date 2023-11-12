@@ -30,9 +30,10 @@ const githubIssueCommentWebhookHandler = async (
   const { user, body } =
     comment as Endpoints['GET /repos/{owner}/{repo}/issues/comments/{comment_id}']['response']['data'];
 
-  // if (user?.id !== NOTION_WORKSPACE_USER_ID) {
-  //   return;
-  // }
+  if (user?.id !== NOTION_WORKSPACE_USER_ID) {
+    return;
+  }
+
   const notionPageUrl = new URL((body ?? '').match(/https.*/)?.at(0) ?? '');
   const notionPageId = notionPageUrl.pathname.substring(1).split('-').at(-1) ?? '';
   const response = await notionClient.pages.retrieve({
