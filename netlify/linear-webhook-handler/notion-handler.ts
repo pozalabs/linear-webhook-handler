@@ -4,7 +4,8 @@ import { Endpoints } from '@octokit/types';
 import { PageObjectResponse, RichTextItemResponse } from '@notionhq/client/build/src/api-endpoints';
 import { URL } from 'url';
 
-const NOTION_WORKSPACE_USER_ID = 126720449;
+const NOTION_BOT_USER_ID = 126720449;
+const LINEAR_BOT_USER_ID = 44709815;
 
 export const githubWebhookHandler = async (
   notionClient: Client,
@@ -16,7 +17,7 @@ export const githubWebhookHandler = async (
     case action && comment && ['created', 'edited'].includes(action):
       await githubIssueCommentWebhookHandler(notionClient, octokit, event);
       return;
-    case action && pullRequest && ['opened'].includes(action):
+    case action && pullRequest !== undefined && ['opened'].includes(action):
       await githubPullRequestWebhookHandler(octokit, event);
       return;
     default:
@@ -28,8 +29,8 @@ const githubPullRequestWebhookHandler = async (octokit: Octokit, event: { [key: 
   const { pull_request: pullRequest } = event;
   const { head, title } =
     pullRequest as Endpoints['GET /repos/{owner}/{repo}/pulls/{pull_number}']['response']['data'];
-
   const updatedTitle = head.ref.toUpperCase();
+
   if (title.startsWith(`${updatedTitle}:`)) {
     return;
   }
@@ -40,6 +41,16 @@ const githubPullRequestWebhookHandler = async (octokit: Octokit, event: { [key: 
       owner: { login: owner },
     },
   } = event;
+
+  const { data: comments } = await octokit.issues.listComments({
+    owner: owner,
+    repo: repoName,
+    issue_number: pullRequest.number,
+  });
+
+  if (comments.find((comment) => comment?.user?.id === LINEAR_BOT_USER_ID)) {
+    return;
+  }
 
   await octokit.issues.update({
     owner: owner,
@@ -58,7 +69,7 @@ const githubIssueCommentWebhookHandler = async (
   const { user, body } =
     comment as Endpoints['GET /repos/{owner}/{repo}/issues/comments/{comment_id}']['response']['data'];
 
-  if (user?.id !== NOTION_WORKSPACE_USER_ID) {
+  if (user?.id !== NOTION_BOT_USER_ID) {
     return;
   }
 
