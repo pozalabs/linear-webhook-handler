@@ -11,14 +11,42 @@ export const githubWebhookHandler = async (
   octokit: Octokit,
   event: { [key: string]: any },
 ) => {
-  const { action, comment } = event;
+  const { action, comment, pull_request: pullRequest } = event;
   switch (true) {
     case action && comment && ['created', 'edited'].includes(action):
       await githubIssueCommentWebhookHandler(notionClient, octokit, event);
       return;
+    case action && pullRequest && ['opened'].includes(action):
+      await githubPullRequestWebhookHandler(octokit, event);
+      return;
     default:
       return;
   }
+};
+
+const githubPullRequestWebhookHandler = async (octokit: Octokit, event: { [key: string]: any }) => {
+  const { pull_request: pullRequest } = event;
+  const { head, title } =
+    pullRequest as Endpoints['GET /repos/{owner}/{repo}/pulls/{pull_number}']['response']['data'];
+
+  const updatedTitle = head.ref.toUpperCase();
+  if (title.startsWith(`${updatedTitle}:`)) {
+    return;
+  }
+
+  const {
+    repository: {
+      name: repoName,
+      owner: { login: owner },
+    },
+  } = event;
+
+  await octokit.issues.update({
+    owner: owner,
+    repo: repoName,
+    issue_number: pullRequest.number,
+    title: updatedTitle,
+  });
 };
 
 const githubIssueCommentWebhookHandler = async (
