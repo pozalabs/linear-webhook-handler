@@ -6,6 +6,7 @@ import { URL } from 'url';
 
 const NOTION_BOT_USER_ID = 126720449;
 const LINEAR_BOT_USER_ID = 44709815;
+const KNOWN_NOTION_TASK_ID_PREFIXES = ['GEN', 'PZ'];
 
 export const githubWebhookHandler = async (
   notionClient: Client,
@@ -30,6 +31,10 @@ const githubPullRequestWebhookHandler = async (octokit: Octokit, event: { [key: 
   const { head, title } =
     pullRequest as Endpoints['GET /repos/{owner}/{repo}/pulls/{pull_number}']['response']['data'];
   const updatedTitle = head.ref.toUpperCase();
+
+  if (!KNOWN_NOTION_TASK_ID_PREFIXES.includes(updatedTitle)) {
+    return;
+  }
 
   if (title.startsWith(`${updatedTitle}:`)) {
     return;
