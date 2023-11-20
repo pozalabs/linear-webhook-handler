@@ -52,15 +52,14 @@ export interface LinearWebhookIssueData {
 
 export interface LinearWebhookAttachmentGithubMetadata {
   status: string;
-  number: string;
+  number: number;
   url: string;
   id: string;
   title: string;
   branch: string;
   userLogin: string;
+  repoLogin: string;
   repoName: string;
-  source: { type: string; pullRequestId: string };
-  sourceType: string;
   issueId: string;
 }
 
@@ -71,6 +70,9 @@ export interface LinearWebhookAttachmentData {
   title: string;
   url: string;
   metadata: { [key: string]: any };
+  issueId: string;
+  sourceType: string;
+  source: { type: string; [key: string]: any };
 }
 
 export interface LinearWebhookData {
