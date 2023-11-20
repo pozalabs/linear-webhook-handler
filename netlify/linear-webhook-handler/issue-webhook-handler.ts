@@ -1,7 +1,7 @@
-import { LinearWebhookIssueData } from './linear-schema';
+import { LinearWebhookData, LinearWebhookIssueData, LinearWebhookPayload } from './linear-schema';
 import { LinearClient } from '@linear/sdk';
 import { Octokit } from '@octokit/rest';
-import { Settings } from './settings';
+import { settings, Settings } from './settings';
 
 interface GithubMetadata {
   id: string;
@@ -147,4 +147,28 @@ export const linearIssueWebhookHandler = async (
         : []),
     ],
   });
+};
+
+export const linearWebhookHandler = async (
+  linearClient: LinearClient,
+  octokit: Octokit,
+  payload: LinearWebhookPayload<LinearWebhookData[keyof LinearWebhookData]>,
+): Promise<void> => {
+  switch (payload.type) {
+    case 'Issue': {
+      if (!['create', 'update'].includes(payload.action)) {
+        return;
+      }
+      await linearIssueWebhookHandler(
+        linearClient,
+        octokit,
+        payload.data as LinearWebhookData['Issue'],
+        settings,
+      );
+      return;
+    }
+    default: {
+      return;
+    }
+  }
 };

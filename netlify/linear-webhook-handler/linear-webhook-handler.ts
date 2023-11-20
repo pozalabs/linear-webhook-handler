@@ -3,34 +3,8 @@ import { LinearClient } from '@linear/sdk';
 import { Client as NotionClient } from '@notionhq/client';
 import { Octokit } from '@octokit/rest';
 import { createAppAuth } from '@octokit/auth-app';
-import { LinearWebhookData, LinearWebhookPayload } from './linear-schema';
-import { linearIssueWebhookHandler } from './issue-webhook-handler';
-import { settings } from './settings';
+import { linearWebhookHandler } from './issue-webhook-handler';
 import { githubWebhookHandler } from './notion-handler';
-
-const webhookHandler = async (
-  linearClient: LinearClient,
-  octokit: Octokit,
-  payload: LinearWebhookPayload<LinearWebhookData[keyof LinearWebhookData]>,
-): Promise<void> => {
-  switch (payload.type) {
-    case 'Issue': {
-      if (!['create', 'update'].includes(payload.action)) {
-        return;
-      }
-      await linearIssueWebhookHandler(
-        linearClient,
-        octokit,
-        payload.data as LinearWebhookData['Issue'],
-        settings,
-      );
-      return;
-    }
-    default: {
-      return;
-    }
-  }
-};
 
 const createOctokit = async (): Promise<Octokit> => {
   // https://docs.github.com/en/developers/apps/building-github-apps/authenticating-with-github-apps#authenticating-as-a-github-app
@@ -66,10 +40,10 @@ export const handler: Handler = async (event, context) => {
   switch (true) {
     case body.hasOwnProperty('type') && body.hasOwnProperty('webhookId'):
       try {
-        await webhookHandler(
+        await linearWebhookHandler(
           new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
           await createOctokit(),
-          body as LinearWebhookPayload<LinearWebhookData[keyof LinearWebhookData]>,
+          body,
         );
       } catch (e) {
         console.log(e);
