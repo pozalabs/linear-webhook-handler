@@ -12,6 +12,8 @@ Linear 변경 사항을 Github PR에 반영합니다.
 $ netlify function:serve
 ```
 
+URL: http://localhost:9000/.netlify/functions/linear-webhook-handler
+
 ## 빌드
 
 프로젝트 루트에서 아래 명령어를 실행합니다.
