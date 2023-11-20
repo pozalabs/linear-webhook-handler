@@ -50,13 +50,37 @@ export interface LinearWebhookIssueData {
   labels: State[];
 }
 
+export interface LinearWebhookAttachmentGithubMetadata {
+  status: string;
+  number: string;
+  url: string;
+  id: string;
+  title: string;
+  branch: string;
+  userLogin: string;
+  repoName: string;
+  source: { type: string; pullRequestId: string };
+  sourceType: string;
+  issueId: string;
+}
+
+export interface LinearWebhookAttachmentData {
+  id: string;
+  createdAt: Date;
+  updatedAt: Date;
+  title: string;
+  url: string;
+  metadata: { [key: string]: any };
+}
+
 export interface LinearWebhookData {
   ['Issue']: LinearWebhookIssueData;
+  ['Attachment']: LinearWebhookAttachmentData;
 }
 
 export interface LinearWebhookPayload<Data> {
   action: string;
-  type: 'Issue';
+  type: 'Issue' | 'Attachment';
   data: Data;
   updateFrom?: { [key: string]: string };
 }
