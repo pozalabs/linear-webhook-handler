@@ -1,4 +1,10 @@
-import { LinearWebhookData, LinearWebhookIssueData, LinearWebhookPayload } from './linear-schema';
+import {
+  LinearWebhookAttachmentData,
+  LinearWebhookAttachmentGithubMetadata,
+  LinearWebhookData,
+  LinearWebhookIssueData,
+  LinearWebhookPayload,
+} from './linear-schema';
 import { LinearClient } from '@linear/sdk';
 import { Octokit } from '@octokit/rest';
 import { settings, Settings } from './settings';
@@ -149,6 +155,34 @@ export const linearIssueWebhookHandler = async (
   });
 };
 
+export const linearIssueAttachmentWebhookHandler = async (
+  linearClient: LinearClient,
+  octokit: Octokit,
+  webhookData: LinearWebhookAttachmentData,
+) => {
+  const { sourceType } = webhookData;
+
+  if (!sourceType || sourceType !== 'github') {
+    return;
+  }
+
+  const githubMetadata = webhookData.metadata as LinearWebhookAttachmentGithubMetadata;
+  const issue = await retrieveLinearIssue(linearClient, webhookData.issueId);
+  await octokit.issues.update({
+    owner: githubMetadata.repoLogin,
+    repo: githubMetadata.repoName,
+    issue_number: githubMetadata.number,
+    title: `${issue.identifier}: ${issue.title}`,
+    assignees: [githubMetadata.userLogin],
+    labels: [
+      ...linearLabelToGithubLabel(issue.labels.nodes),
+      ...(settings.isPriorityLabelEnabled(githubMetadata.repoName)
+        ? linearPriorityToGithubLabel(issue.priority)
+        : []),
+    ],
+  });
+};
+
 export const linearWebhookHandler = async (
   linearClient: LinearClient,
   octokit: Octokit,
@@ -159,13 +193,22 @@ export const linearWebhookHandler = async (
       if (!['create', 'update'].includes(payload.action)) {
         return;
       }
-      await linearIssueWebhookHandler(
+      return await linearIssueWebhookHandler(
         linearClient,
         octokit,
         payload.data as LinearWebhookData['Issue'],
         settings,
       );
-      return;
+    }
+    case 'Attachment': {
+      if (!['create'].includes(payload.action)) {
+        return;
+      }
+      return await linearIssueAttachmentWebhookHandler(
+        linearClient,
+        octokit,
+        payload.data as LinearWebhookData['Attachment'],
+      );
     }
     default: {
       return;
