@@ -32,7 +32,7 @@ const githubPullRequestWebhookHandler = async (octokit: Octokit, event: { [key: 
     pullRequest as Endpoints['GET /repos/{owner}/{repo}/pulls/{pull_number}']['response']['data'];
   const updatedTitle = head.ref.toUpperCase();
 
-  if (!KNOWN_NOTION_TASK_ID_PREFIXES.includes(updatedTitle)) {
+  if (!KNOWN_NOTION_TASK_ID_PREFIXES.includes(updatedTitle.split('-')[0].toUpperCase())) {
     return;
   }
 

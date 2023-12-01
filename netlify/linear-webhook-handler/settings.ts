@@ -10,7 +10,7 @@ export class Settings {
   }
 
   public static default(): Settings {
-    return new Settings(['viodio-service-fe', 'pozalabs-homepage', 'dio-fe']);
+    return new Settings(['viodio-service-fe', 'pozalabs-homepage', 'dio-fe', 'laive-fe']);
   }
 }
 
