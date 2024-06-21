@@ -1,10 +1,8 @@
 import { Handler } from '@netlify/functions';
 import { LinearClient } from '@linear/sdk';
-import { Client as NotionClient } from '@notionhq/client';
 import { Octokit } from '@octokit/rest';
 import { createAppAuth } from '@octokit/auth-app';
 import { linearWebhookHandler } from './issue-webhook-handler';
-import { githubWebhookHandler } from './notion-handler';
 
 const createOctokit = async (): Promise<Octokit> => {
   // https://docs.github.com/en/developers/apps/building-github-apps/authenticating-with-github-apps#authenticating-as-a-github-app
@@ -37,27 +35,15 @@ export const handler: Handler = async (event, context) => {
   const body = JSON.parse(event.body!);
   console.log(body);
 
-  switch (true) {
-    case body.hasOwnProperty('type') && body.hasOwnProperty('webhookId'):
-      try {
-        await linearWebhookHandler(
-          new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
-          await createOctokit(),
-          body,
-        );
-      } catch (e) {
-        console.log(e);
-      }
-      break;
-    case body.hasOwnProperty('action'):
-      await githubWebhookHandler(
-        new NotionClient({ auth: process.env.NOTION_SECRET_TOKEN }),
-        await createOctokit(),
-        body,
-      );
-      break;
-    default:
-      break;
+  try {
+    await linearWebhookHandler(
+      new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
+      await createOctokit(),
+      body,
+    );
+  } catch (e) {
+    console.log(e);
   }
+
   return { statusCode: 200 };
 };
