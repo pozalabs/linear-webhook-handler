@@ -95,6 +95,7 @@ const LABEL_MAPPING = [
   { linearLabel: 'Maintenance', githubLabel: 'maintenance' },
   { linearLabel: 'Remove', githubLabel: 'remove' },
   { linearLabel: 'Migration', githubLabel: 'migration' },
+  { linearLabel: 'Deploy', githubLabel: 'deploy' },
 ];
 
 const DEFAULT_PRIORITY_GITHUB_LABEL = 'D-3';
