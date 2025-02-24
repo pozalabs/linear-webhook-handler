@@ -96,6 +96,7 @@ const LABEL_MAPPING = [
   { linearLabel: 'Remove', githubLabel: 'remove' },
   { linearLabel: 'Migration', githubLabel: 'migration' },
   { linearLabel: 'Deploy', githubLabel: 'deploy' },
+  { linearLabel: 'Selp', githubLabel: 'selp' },
 ];
 
 const DEFAULT_PRIORITY_GITHUB_LABEL = 'D-3';
@@ -109,7 +110,11 @@ const PRIORITY_MAPPING = [
 
 const linearLabelToGithubLabel = (linearLabels: { name: string }[]): string[] => {
   const result = linearLabels
-    .map((label) => LABEL_MAPPING.find((item) => item.linearLabel === label.name)?.githubLabel)
+    .map(
+      (label) =>
+        LABEL_MAPPING.find((item) => item.linearLabel.toLowerCase() === label.name.toLowerCase())
+          ?.githubLabel,
+    )
     .filter((githubLabel) => githubLabel !== undefined);
   return result as string[];
 };
