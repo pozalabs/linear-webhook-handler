@@ -106,3 +106,7 @@ dist
 
 .DS_Store
 .tool-versions
+
+# SAM CLI
+.aws-sam
+env.json

@@ -4,6 +4,7 @@
   "description": "",
   "scripts": {
     "build": "node esbuild.config.mjs",
+    "dev": "npm run build && sam local start-api --env-vars env.json",
     "package": "cd dist && zip -j function.zip handler.js"
   },
   "license": "MIT",
