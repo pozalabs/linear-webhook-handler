@@ -103,6 +103,10 @@ dist
 # TernJS port file
 .tern-port
 .idea
-.netlify
+
 .DS_Store
 .tool-versions
+
+# SAM CLI
+.aws-sam
+env.json
