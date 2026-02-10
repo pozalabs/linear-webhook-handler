@@ -5,24 +5,26 @@ Linear 변경 사항을 Github PR에 반영합니다.
 - 제목을 자동 설정합니다. (형식: `{issue id}: {issue title}`)
 - Assignee, Labels를 자동 설정합니다.
 
-## 개발 서버 실행
-
-프로젝트 루트에서 아래 명령어를 실행합니다.
-```shell
-$ netlify function:serve
-```
-
-URL: http://localhost:9000/.netlify/functions/linear-webhook-handler
-
 ## 빌드
 
-프로젝트 루트에서 아래 명령어를 실행합니다.
 ```shell
-$ netlify functions:build --src netlify --functions dist
+npm ci
+npm run build
+npm run package  # dist/function.zip 생성
 ```
 
 ## 배포
 
-현재는 Lambda 자동 배포가 설정되어 있지 않아 수동으로 배포합니다.
-1. 배포 결과물 코드를 복사합니다.
-2. AWS Lambda > linear-webhook-handler로 이동한 뒤 복사한 코드를 붙여넣고 배포합니다.
+`main` 브랜치에 push하면 GitHub Actions가 자동 배포합니다.
+
+### 필요한 GitHub Secrets
+
+- `AWS_ROLE_ARN`: Lambda 배포용 IAM Role ARN (OIDC 인증)
+
+### 필요한 Lambda 환경 변수
+
+- `LINEAR_API_KEY`
+- `GITHUB_APP_ID`
+- `GITHUB_APP_PRIVATE_KEY`
+- `GITHUB_APP_CLIENT_ID`
+- `GITHUB_APP_CLIENT_SECRET`
