@@ -1,4 +1,4 @@
-import { Handler } from '@netlify/functions';
+import { APIGatewayProxyHandler } from 'aws-lambda';
 import { LinearClient } from '@linear/sdk';
 import { Octokit } from '@octokit/rest';
 import { createAppAuth } from '@octokit/auth-app';
@@ -30,7 +30,7 @@ const createOctokit = async (): Promise<Octokit> => {
   return new Octokit({ auth: userAuthToken });
 };
 
-export const handler: Handler = async (event, context) => {
+export const handler: APIGatewayProxyHandler = async (event, context) => {
   // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
   const body = JSON.parse(event.body!);
   console.log(body);
@@ -45,5 +45,5 @@ export const handler: Handler = async (event, context) => {
     console.log(e);
   }
 
-  return { statusCode: 200 };
+  return { statusCode: 200, body: '' };
 };
