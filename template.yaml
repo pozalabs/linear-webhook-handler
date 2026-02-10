@@ -12,6 +12,13 @@ Resources:
       CodeUri: dist/
       Handler: handler.handler
       Runtime: nodejs22.x
+      Environment:
+        Variables:
+          LINEAR_API_KEY: ''
+          GITHUB_APP_ID: ''
+          GITHUB_APP_PRIVATE_KEY: ''
+          GITHUB_APP_CLIENT_ID: ''
+          GITHUB_APP_CLIENT_SECRET: ''
       Events:
         Webhook:
           Type: Api
