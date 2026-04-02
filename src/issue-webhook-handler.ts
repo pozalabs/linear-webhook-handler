@@ -7,7 +7,6 @@ import {
 } from './linear-schema';
 import { LinearClient } from '@linear/sdk';
 import { Octokit } from '@octokit/rest';
-import { settings, Settings } from './settings';
 
 interface GithubMetadata {
   id: string;
@@ -21,11 +20,9 @@ interface GithubMetadata {
 }
 
 interface LinearIssue {
-  id: string;
   identifier: string;
   title: string;
   branchName: string;
-  priority: number;
   labels: {
     nodes: {
       name: string;
@@ -33,11 +30,8 @@ interface LinearIssue {
   };
   attachments: {
     nodes: {
-      id: string;
-      title: string;
-      metadata: { [key: string]: any };
-      source: { [key: string]: any };
       sourceType: string;
+      metadata: { [key: string]: any };
     }[];
   };
 }
@@ -55,11 +49,9 @@ export const retrieveLinearIssue = async (
     `
     query issue($issueId: String!) {
       issue(id: $issueId) {
-        id
         identifier
         title
         branchName
-        priority
         labels {
           nodes {
             name
@@ -67,22 +59,13 @@ export const retrieveLinearIssue = async (
         }
         attachments {
           nodes {
-            id
-            createdAt
-            updatedAt
-            archivedAt
-            title
-            subtitle
-            url
-            metadata
-            source
             sourceType
-            groupBySource
+            metadata
           }
         }
-      }  
+      }
     }`,
-    { issueId: issueId },
+    { issueId },
   );
   return (response.data as LinearIssueResponse).issue;
 };
@@ -96,16 +79,6 @@ const LABEL_MAPPING = [
   { linearLabel: 'Remove', githubLabel: 'remove' },
   { linearLabel: 'Migration', githubLabel: 'migration' },
   { linearLabel: 'Deploy', githubLabel: 'deploy' },
-  { linearLabel: 'Selp', githubLabel: 'selp' },
-];
-
-const DEFAULT_PRIORITY_GITHUB_LABEL = 'D-3';
-const PRIORITY_MAPPING = [
-  { linearPriority: 1, githubLabel: 'D-0' },
-  { linearPriority: 2, githubLabel: 'D-1' },
-  { linearPriority: 3, githubLabel: 'D-2' },
-  { linearPriority: 4, githubLabel: DEFAULT_PRIORITY_GITHUB_LABEL },
-  { linearPriority: 0, githubLabel: DEFAULT_PRIORITY_GITHUB_LABEL },
 ];
 
 const linearLabelToGithubLabel = (linearLabels: { name: string }[]): string[] => {
@@ -119,16 +92,10 @@ const linearLabelToGithubLabel = (linearLabels: { name: string }[]): string[] =>
   return result as string[];
 };
 
-const linearPriorityToGithubLabel = (linearPriority: number): string[] => {
-  const result = PRIORITY_MAPPING.find((item) => item.linearPriority === linearPriority);
-  return [result?.githubLabel ?? DEFAULT_PRIORITY_GITHUB_LABEL];
-};
-
 export const linearIssueWebhookHandler = async (
   linearClient: LinearClient,
   octokit: Octokit,
   webhookData: LinearWebhookIssueData,
-  settings: Settings,
 ): Promise<void> => {
   const issue = await retrieveLinearIssue(linearClient, webhookData.id);
   const matchedNode = issue.attachments.nodes.find(
@@ -155,12 +122,7 @@ export const linearIssueWebhookHandler = async (
     issue_number: githubMetadata.number,
     title: `${issue.identifier}: ${issue.title}`,
     assignees: [...new Set([githubMetadata.userLogin, ...currentAssignees])],
-    labels: [
-      ...linearLabelToGithubLabel(issue.labels.nodes),
-      ...(settings.isPriorityLabelEnabled(githubMetadata.repoName)
-        ? linearPriorityToGithubLabel(issue.priority)
-        : []),
-    ],
+    labels: linearLabelToGithubLabel(issue.labels.nodes),
   });
 };
 
@@ -171,7 +133,7 @@ export const linearIssueAttachmentWebhookHandler = async (
 ) => {
   const { sourceType } = webhookData;
 
-  if (!sourceType || sourceType !== 'github') {
+  if (sourceType !== 'github') {
     return;
   }
 
@@ -183,12 +145,7 @@ export const linearIssueAttachmentWebhookHandler = async (
     issue_number: githubMetadata.number,
     title: `${issue.identifier}: ${issue.title}`,
     assignees: [githubMetadata.userLogin],
-    labels: [
-      ...linearLabelToGithubLabel(issue.labels.nodes),
-      ...(settings.isPriorityLabelEnabled(githubMetadata.repoName)
-        ? linearPriorityToGithubLabel(issue.priority)
-        : []),
-    ],
+    labels: linearLabelToGithubLabel(issue.labels.nodes),
   });
 };
 
@@ -206,11 +163,10 @@ export const linearWebhookHandler = async (
         linearClient,
         octokit,
         payload.data as LinearWebhookData['Issue'],
-        settings,
       );
     }
     case 'Attachment': {
-      if (!['create'].includes(payload.action)) {
+      if (payload.action !== 'create') {
         return;
       }
       return await linearIssueAttachmentWebhookHandler(
