@@ -17,7 +17,7 @@ export interface LinearWebhookAttachmentGithubMetadata {
 
 export interface LinearWebhookAttachmentData {
   sourceType: string;
-  metadata: { [key: string]: any };
+  metadata: unknown;
   issueId: string;
 }
 

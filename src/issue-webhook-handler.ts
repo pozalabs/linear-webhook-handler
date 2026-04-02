@@ -30,7 +30,7 @@ interface LinearIssue {
   attachments: {
     nodes: {
       sourceType: string;
-      metadata: { [key: string]: any };
+      metadata: unknown;
     }[];
   };
 }
@@ -152,21 +152,13 @@ export const linearWebhookHandler = async (
       if (!['create', 'update'].includes(payload.action)) {
         return;
       }
-      return await linearIssueWebhookHandler(
-        linearClient,
-        octokit,
-        payload.data,
-      );
+      return await linearIssueWebhookHandler(linearClient, octokit, payload.data);
     }
     case 'Attachment': {
       if (payload.action !== 'create') {
         return;
       }
-      return await linearIssueAttachmentWebhookHandler(
-        linearClient,
-        octokit,
-        payload.data,
-      );
+      return await linearIssueAttachmentWebhookHandler(linearClient, octokit, payload.data);
     }
     default: {
       return;
