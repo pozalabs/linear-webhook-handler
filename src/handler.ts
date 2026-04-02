@@ -25,7 +25,7 @@ const createOctokit = async (): Promise<Octokit> => {
 
   const { token: userAuthToken } = await auth({
     type: 'installation',
-    installationId: installationId,
+    installationId,
   });
   return new Octokit({ auth: userAuthToken });
 };
