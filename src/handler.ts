@@ -42,7 +42,7 @@ export const handler: APIGatewayProxyHandler = async (event, context) => {
       body,
     );
   } catch (e) {
-    console.log(e);
+    console.error(e);
   }
 
   return { statusCode: 200, body: '' };

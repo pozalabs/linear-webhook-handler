@@ -93,7 +93,7 @@ export const linearIssueWebhookHandler = async (
   const issue = await retrieveLinearIssue(linearClient, webhookData.id);
   const matchedNode = issue.attachments.nodes.find(
     (item) =>
-      item.sourceType == 'github' &&
+      item.sourceType === 'github' &&
       (item.metadata as GithubMetadata).branch === issue.branchName.toLowerCase(),
   );
 
