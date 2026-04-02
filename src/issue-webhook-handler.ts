@@ -70,26 +70,20 @@ export const retrieveLinearIssue = async (
   return (response.data as LinearIssueResponse).issue;
 };
 
-const LABEL_MAPPING = [
-  { linearLabel: 'Feature', githubLabel: 'enhancement' },
-  { linearLabel: 'Improvement', githubLabel: 'enhancement' },
-  { linearLabel: 'Bug', githubLabel: 'bug' },
-  { linearLabel: 'Documentation', githubLabel: 'documentation' },
-  { linearLabel: 'Maintenance', githubLabel: 'maintenance' },
-  { linearLabel: 'Remove', githubLabel: 'remove' },
-  { linearLabel: 'Migration', githubLabel: 'migration' },
-  { linearLabel: 'Deploy', githubLabel: 'deploy' },
+const SYNCED_LABELS = [
+  'Feature',
+  'Improvement',
+  'Bug',
+  'Documentation',
+  'Maintenance',
+  'Remove',
+  'Deploy',
 ];
 
 const linearLabelToGithubLabel = (linearLabels: { name: string }[]): string[] => {
-  const result = linearLabels
-    .map(
-      (label) =>
-        LABEL_MAPPING.find((item) => item.linearLabel.toLowerCase() === label.name.toLowerCase())
-          ?.githubLabel,
-    )
-    .filter((githubLabel) => githubLabel !== undefined);
-  return result as string[];
+  return linearLabels
+    .filter((label) => SYNCED_LABELS.some((s) => s.toLowerCase() === label.name.toLowerCase()))
+    .map((label) => label.name);
 };
 
 export const linearIssueWebhookHandler = async (
