@@ -1,7 +1,6 @@
 import {
   LinearWebhookAttachmentData,
   LinearWebhookAttachmentGithubMetadata,
-  LinearWebhookData,
   LinearWebhookIssueData,
   LinearWebhookPayload,
 } from './linear-schema';
@@ -146,7 +145,7 @@ export const linearIssueAttachmentWebhookHandler = async (
 export const linearWebhookHandler = async (
   linearClient: LinearClient,
   octokit: Octokit,
-  payload: LinearWebhookPayload<LinearWebhookData[keyof LinearWebhookData]>,
+  payload: LinearWebhookPayload,
 ): Promise<void> => {
   switch (payload.type) {
     case 'Issue': {
@@ -156,7 +155,7 @@ export const linearWebhookHandler = async (
       return await linearIssueWebhookHandler(
         linearClient,
         octokit,
-        payload.data as LinearWebhookData['Issue'],
+        payload.data,
       );
     }
     case 'Attachment': {
@@ -166,7 +165,7 @@ export const linearWebhookHandler = async (
       return await linearIssueAttachmentWebhookHandler(
         linearClient,
         octokit,
-        payload.data as LinearWebhookData['Attachment'],
+        payload.data,
       );
     }
     default: {

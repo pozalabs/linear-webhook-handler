@@ -21,14 +21,16 @@ export interface LinearWebhookAttachmentData {
   issueId: string;
 }
 
-export interface LinearWebhookData {
-  ['Issue']: LinearWebhookIssueData;
-  ['Attachment']: LinearWebhookAttachmentData;
-}
-
-export interface LinearWebhookPayload<Data> {
-  action: string;
-  type: 'Issue' | 'Attachment';
-  data: Data;
-  updateFrom?: { [key: string]: string };
-}
+export type LinearWebhookPayload =
+  | {
+      type: 'Issue';
+      action: string;
+      data: LinearWebhookIssueData;
+      updateFrom?: Record<string, string>;
+    }
+  | {
+      type: 'Attachment';
+      action: string;
+      data: LinearWebhookAttachmentData;
+      updateFrom?: Record<string, string>;
+    };
