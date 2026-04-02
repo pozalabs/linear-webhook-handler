@@ -70,7 +70,15 @@ export const retrieveLinearIssue = async (
   return (response.data as LinearIssueResponse).issue;
 };
 
-const SYNCED_LABELS = ['Feature', 'Improvement', 'Bug', 'Documentation', 'Maintenance', 'Remove', 'Migration', 'Deploy'];
+const SYNCED_LABELS = [
+  'Feature',
+  'Improvement',
+  'Bug',
+  'Documentation',
+  'Maintenance',
+  'Remove',
+  'Deploy',
+];
 
 const linearLabelToGithubLabel = (linearLabels: { name: string }[]): string[] => {
   return linearLabels
