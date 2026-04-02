@@ -1,7 +1,6 @@
 import {
   LinearWebhookAttachmentData,
   LinearWebhookAttachmentGithubMetadata,
-  LinearWebhookData,
   LinearWebhookIssueData,
   LinearWebhookPayload,
 } from './linear-schema';
@@ -31,7 +30,7 @@ interface LinearIssue {
   attachments: {
     nodes: {
       sourceType: string;
-      metadata: { [key: string]: any };
+      metadata: unknown;
     }[];
   };
 }
@@ -94,7 +93,7 @@ export const linearIssueWebhookHandler = async (
   const issue = await retrieveLinearIssue(linearClient, webhookData.id);
   const matchedNode = issue.attachments.nodes.find(
     (item) =>
-      item.sourceType == 'github' &&
+      item.sourceType === 'github' &&
       (item.metadata as GithubMetadata).branch === issue.branchName.toLowerCase(),
   );
 
@@ -146,28 +145,20 @@ export const linearIssueAttachmentWebhookHandler = async (
 export const linearWebhookHandler = async (
   linearClient: LinearClient,
   octokit: Octokit,
-  payload: LinearWebhookPayload<LinearWebhookData[keyof LinearWebhookData]>,
+  payload: LinearWebhookPayload,
 ): Promise<void> => {
   switch (payload.type) {
     case 'Issue': {
       if (!['create', 'update'].includes(payload.action)) {
         return;
       }
-      return await linearIssueWebhookHandler(
-        linearClient,
-        octokit,
-        payload.data as LinearWebhookData['Issue'],
-      );
+      return await linearIssueWebhookHandler(linearClient, octokit, payload.data);
     }
     case 'Attachment': {
       if (payload.action !== 'create') {
         return;
       }
-      return await linearIssueAttachmentWebhookHandler(
-        linearClient,
-        octokit,
-        payload.data as LinearWebhookData['Attachment'],
-      );
+      return await linearIssueAttachmentWebhookHandler(linearClient, octokit, payload.data);
     }
     default: {
       return;
