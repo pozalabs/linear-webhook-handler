@@ -79,7 +79,7 @@ const SYNCED_LABELS = [
   'Deploy',
 ];
 
-const linearLabelToGithubLabel = (linearLabels: { name: string }[]): string[] => {
+export const linearLabelToGithubLabel = (linearLabels: { name: string }[]): string[] => {
   return linearLabels
     .filter((label) => SYNCED_LABELS.some((s) => s.toLowerCase() === label.name.toLowerCase()))
     .map((label) => label.name);

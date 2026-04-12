@@ -2,6 +2,7 @@ import { APIGatewayProxyHandler } from 'aws-lambda';
 import { LinearClient } from '@linear/sdk';
 import { Octokit } from '@octokit/rest';
 import { createAppAuth } from '@octokit/auth-app';
+import { githubWebhookHandler } from './github-webhook-handler';
 import { linearWebhookHandler } from './issue-webhook-handler';
 
 const createOctokit = async (): Promise<Octokit> => {
@@ -36,11 +37,15 @@ export const handler: APIGatewayProxyHandler = async (event, context) => {
   console.log(body);
 
   try {
-    await linearWebhookHandler(
-      new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
-      await createOctokit(),
-      body,
-    );
+    const linearClient = new LinearClient({ apiKey: process.env.LINEAR_API_KEY });
+    const octokit = await createOctokit();
+    const githubEvent = event.headers['X-GitHub-Event'] || event.headers['x-github-event'];
+
+    if (githubEvent) {
+      await githubWebhookHandler(linearClient, octokit, githubEvent, body);
+    } else {
+      await linearWebhookHandler(linearClient, octokit, body);
+    }
   } catch (e) {
     console.error(e);
   }
