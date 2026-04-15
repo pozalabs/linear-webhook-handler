@@ -2,5 +2,5 @@
 
 ## Linear
 
-- team: IP
+- team: internal
 - area: linear-webhook-handler
