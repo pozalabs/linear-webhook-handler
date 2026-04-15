@@ -15,6 +15,9 @@ interface GithubPullRequestEvent {
     assignees: {
       login: string;
     }[];
+    labels: {
+      name: string;
+    }[];
   };
   repository: {
     name: string;
@@ -77,13 +80,17 @@ const githubPullRequestHandler = async (
   }
 
   const currentAssignees = event.pull_request.assignees?.map((item) => item.login) ?? [];
+  const currentLabels = event.pull_request.labels?.map((item) => item.name) ?? [];
+  const syncedLabels = linearLabelToGithubLabel(issue.labels.nodes);
+  const labelsAlreadySynced = syncedLabels.every((label) => currentLabels.includes(label));
+
   await octokit.issues.update({
     owner: event.repository.owner.login,
     repo: event.repository.name,
     issue_number: event.pull_request.number,
     title: `${issue.identifier}: ${issue.title}`,
     assignees: [...new Set([event.pull_request.user.login, ...currentAssignees])],
-    labels: linearLabelToGithubLabel(issue.labels.nodes),
+    ...(labelsAlreadySynced ? {} : { labels: syncedLabels }),
   });
 };
 
